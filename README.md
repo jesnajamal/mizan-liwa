@@ -113,7 +113,8 @@ python tests/test_sweep.py
 ```
 
 Runs the model over every crop, water source (RO / well), irrigation type,
-well salinity from 0.5 to 50 dS/m, three RO recoveries and three farm sizes
+well salinity from 0.5 to 50 dS/m, three RO recoveries and three daily
+irrigation volumes (5, 40, 500 m³/day; palms fixed at 100)
 (2,160 runs). It checks for crashes, negative or infinite flows, that salt is
 conserved, and that the tool never recommends a water amount for a crop the
 water can't sustain.
