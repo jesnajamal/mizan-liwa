@@ -2,11 +2,15 @@
 
 Every drop accounted for. Every kilogram of salt traced.
 
+> **Research prototype (v0.3).** Results are estimates from FAO methods and
+> assumed values, for comparing options. They are not validated for any
+> specific farm.
+
 Tatweer Hackathon Edition 2 · Track 1: Environment
 
 Farm-level water and salt balance for groundwater-dependent agriculture in
-Al Dhafra. The current prototype covers farms that desalinate with RO; direct
-groundwater irrigation (no RO) is planned next.
+Al Dhafra. It works for farms that desalinate with RO and for farms that
+irrigate straight from the well.
 Mizan means balance, and that is what the model does: it balances the
 water and the salt for one farm.
 
@@ -77,20 +81,51 @@ What this says (so far):
 - **A lined pond stops the concentrated brine reaching the ground**, but the
   salt stays in the pond and needs managing later. Liners can also leak.
 
-## Run
+## Web app
+
+A simple app for farmers and RO suppliers (English with Arabic labels, works on a phone):
+
+```
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+You enter well salinity (EC or TDS), water source, crop, number of palms,
+irrigation type and how much you irrigate now (m³/day or pump hours × flow).
+It shows water pumped and salt moved per year, how far you are from the
+crop's need, a rough yield-loss warning for salty water, and the options table.
+
+## Command line
 
 ```
 python mizan.py
 python mizan.py --well-ec 12 --current 40 --trees 100 --irrigation drip
 python mizan.py --crop tomato --well-ec 8 --current 20 --irrigation surface
+python mizan.py --source well --well-ec 4 --current 40
 ```
 
-Only the Python standard library is needed.
+`mizan.py` only needs the Python standard library.
+
+## Tests
+
+```
+python tests/test_sweep.py
+```
+
+Runs the model over every crop, water source (RO / well), irrigation type,
+well salinity from 0.5 to 50 dS/m, three RO recoveries and three farm sizes
+(2,160 runs). It checks for crashes, negative or infinite flows, that salt is
+conserved, and that the tool never recommends a water amount for a crop the
+water can't sustain.
 
 ## Assumptions and limits
 
 - All defaults are illustrative. They'll be replaced with real farm numbers
   from testing.
+- Application efficiency: 90% drip, 60% flood/basin.
+- Drip leaching uses FAO-29's high-frequency formula, LR = ECw / (2 × max ECe);
+  surface uses LR = ECw / (5 × ECe threshold − ECw). Both still to be checked
+  with an irrigation specialist.
 - ET0 is an annual average (~2000 mm/yr). There's no seasonal variation yet.
 - Crop salinity thresholds and leaching formulas are from FAO-29 (Ayers & Westcot 1985).
 - EC to TDS uses a single factor (670). RO rejection is set at 98%.
@@ -103,9 +138,10 @@ Only the Python standard library is needed.
 
 ## Next
 
+- ~~No-RO mode for farms irrigating straight from the well~~ done
+- ~~Simple web app~~ done (`app.py`)
 - Aquifer spread model (how far salt travels toward neighbouring wells)
 - Seasonal ET0 from weather data
-- Simple web app for farmers and RO suppliers
 - Test with real farms and RO suppliers, replace defaults with their numbers
 
 ## Sources
