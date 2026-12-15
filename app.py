@@ -3,7 +3,10 @@ Mizan Liwa - web app
 Run:  streamlit run app.py
 """
 
+import json
+
 import pandas as pd
+import requests
 import streamlit as st
 
 from mizan import ASSUMPTIONS, CROPS, scenarios
@@ -156,6 +159,74 @@ with st.expander("Assumptions and limits"):
         "- EC→TDS factor 670, RO salt rejection 98%.\n"
         "- These are estimates to compare options, not exact predictions for your farm."
     )
+
+
+# ---------------- feedback ----------------
+st.divider()
+st.subheader("Tried it? Tell us what you think · رأيك")
+st.write("Your answers and the numbers you entered above are saved privately so we can "
+         "improve the tool. No name needed.")
+
+
+def send_feedback(answers):
+    """Send one response to the Google Form set up in Streamlit secrets.
+    Returns True if Google accepted it."""
+    try:
+        cfg = st.secrets["feedback"]
+    except Exception:  # no secrets set up (e.g. running locally)
+        return False
+    url, fields = cfg.get("form_url"), cfg.get("fields", {})
+    if not url or not fields:
+        return False
+    data = {fields[k]: v for k, v in answers.items() if k in fields}
+    try:
+        r = requests.post(url, data=data, timeout=10)
+        return r.status_code == 200
+    except requests.RequestException:
+        return False
+
+
+with st.form("feedback"):
+    role = st.text_input("Your role (e.g. farm owner, RO technician, agricultural engineer)")
+    relation = st.text_input("How do you relate to farm water? (optional)",
+                             placeholder="e.g. run a 200-palm farm in Liwa with an RO unit")
+    real = st.radio("The numbers you entered above were",
+                    ["Real numbers from a farm", "Approximate / from memory", "Just trying it out"])
+    q1 = st.text_area("1. Was it easy to use? Anything confusing?", height=70)
+    q2 = st.text_area("2. Do the results look realistic for UAE farms?", height=70)
+    q3 = st.text_area("3. Would any of the options change what a farm actually does?", height=70)
+    q4 = st.text_area("4. What's missing that would make it useful in practice?", height=70)
+    q5 = st.radio("5. Would you recommend it to a farm owner?", ["Yes", "Maybe", "No"], horizontal=True)
+    contact = st.text_input("Email or phone, if you're happy to be contacted (optional)")
+    consent = st.checkbox("I agree that my answers and the farm numbers above can be stored "
+                          "and used (without my name) to improve Mizan Liwa and in research.")
+    sent = st.form_submit_button("Send feedback")
+
+if sent:
+    if not consent:
+        st.warning("Please tick the consent box so we can save your feedback.")
+    elif not role.strip():
+        st.warning("Please add your role so we know who tried it.")
+    else:
+        farm = {
+            "source": source, "well_ec_dSm": round(well_ec, 2), "recovery": recovery,
+            "crop": crop, "trees": int(trees), "spacing_m": spacing,
+            "irrigation": irrigation, "current_m3_day": round(current, 1),
+            "need_m3_day": None if info["need"] is None else round(info["need"], 1),
+            "pumped_m3_yr": round(A["pumped"] * yr),
+            "salt_t_yr": round(A["salt_total"] * yr / 1000, 1),
+            "yield_loss_pct": round(info["yield_loss"]),
+        }
+        ok = send_feedback({
+            "role": role, "relation": relation, "data_type": real,
+            "q1": q1, "q2": q2, "q3": q3, "q4": q4, "q5": q5,
+            "contact": contact, "farm_data": json.dumps(farm),
+        })
+        if ok:
+            st.success("Thank you! Your feedback has been saved. شكراً جزيلاً")
+        else:
+            st.error("Sorry, saving didn't work just now. Could you send your answers to "
+                     "jesnajamal.research@gmail.com instead? Thank you!")
 
 st.divider()
 st.caption("Mizan Liwa · Tatweer Hackathon 2026 · Track 1: Environment · "
