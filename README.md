@@ -2,15 +2,18 @@
 
 Every drop accounted for. Every kilogram of salt traced.
 
-> **Research prototype (v0.3).** Results are estimates from FAO methods and
+> **Research prototype (v0.4).** Results are estimates from FAO methods and
 > assumed values, for comparing options. They are not validated for any
 > specific farm.
 
 Tatweer Hackathon Edition 2 · Track 1: Environment
 
+**Try it:** https://mizan-liwa.streamlit.app/ (works on a phone, no sign-up)
+
 Farm-level water and salt balance for groundwater-dependent agriculture in
-Al Dhafra. It works for farms that desalinate with RO and for farms that
-irrigate straight from the well.
+Al Dhafra. It works for farms that irrigate straight from the well (most palm
+farms), farms that desalinate well water with RO, and farms on treated water
+(TSE) or municipal supply.
 Mizan means balance, and that is what the model does: it balances the
 water and the salt for one farm.
 
@@ -21,7 +24,12 @@ farms (ADAFSA, 2024). The recycled-water rollout to 1,600+ farms covers Al
 Khatam, Al Khazna and Al Nahda. Groundwater remains an important farm water
 source in Liwa, though the exact current share there isn't verified yet.
 
-Many farms in Abu Dhabi pump saline groundwater and desalinate it with small
+According to the farm experts we spoke to, most date palm farms in Al Dhafra
+pump saline groundwater and put it straight on the palms, and RO is used
+mainly for vegetables. All the salt in
+that water stays on the farm, in the root zone, unless it is leached deeper.
+
+A smaller group of farms desalinate well water with small
 reverse osmosis (RO) units. An EAD / Plant & Food Research paper (Agricultural
 Water Management 289, 2023, citing Al-Muaini et al. 2019) puts private
 desalination units on about 1,150 farms, ~5% of farms in the emirate. ICBA
@@ -62,9 +70,9 @@ Salt is conserved. Everything pumped from the well ends up either
 option                          pumped   ECw  brine-spot   field  total salt   vs A
                                  m3/yr  dS/m        t/yr    t/yr mobilised t
 A  current practice             29,200   0.2         232       2         235     0%
-B  irrigate to crop need        21,699   0.2         173       2         174   -26%
+B  estimated crop need          21,699   0.2         173       2         174   -26%
 C  B + blend 21% raw water      20,240   2.7         143      20         163   -31%
-D  C + lined brine pond         20,240   2.7           0      20         163   -31%
+D  C + lined brine pond         20,240   2.7         143      20         163   -31%
 ```
 
 What this says (so far):
@@ -79,7 +87,9 @@ What this says (so far):
   irrigation the extra leaching cancels the benefit, and the optimiser picks 0%
   blend.
 - **A lined pond stops the concentrated brine reaching the ground**, but the
-  salt stays in the pond and needs managing later. Liners can also leak.
+  143 t of salt is still there, stored in the pond, and needs managing later.
+  Liners can also leak.
+- B-D are calculated scenarios to compare, not irrigation schedules.
 
 ## Web app
 
@@ -90,10 +100,13 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-You enter well salinity (EC or TDS), water source, crop, number of palms,
-irrigation type and how much you irrigate now (m³/day or pump hours × flow).
-It shows water pumped and salt moved per year, how far you are from the
-crop's need, a rough yield-loss warning for salty water, and the options table.
+You choose the water source (RO-treated well water, well water directly, TSE
+or municipal), enter its salinity (TDS or EC), crop, number of palms, irrigation
+type and how much you irrigate now (litres per palm, m³/day or pump hours ×
+flow). For RO farms it also asks where the brine goes. It shows water taken in
+and salt moved per year, how far you are from the crop's need, a rough
+yield-loss warning for salty water, and the options table. A short feedback form
+at the bottom saves testers' answers (with consent) to a private sheet.
 
 ## Command line
 
@@ -102,6 +115,7 @@ python mizan.py
 python mizan.py --well-ec 12 --current 40 --trees 100 --irrigation drip
 python mizan.py --crop tomato --well-ec 8 --current 20 --irrigation surface
 python mizan.py --source well --well-ec 4 --current 40
+python mizan.py --source tse --well-ec 6 --current 15
 ```
 
 `mizan.py` only needs the Python standard library.
@@ -112,12 +126,12 @@ python mizan.py --source well --well-ec 4 --current 40
 python tests/test_sweep.py
 ```
 
-Runs the model over every crop, water source (RO / well), irrigation type,
-well salinity from 0.5 to 50 dS/m, three RO recoveries and three daily
-irrigation volumes (5, 40, 500 m³/day; palms fixed at 100)
-(2,160 runs). It checks for crashes, negative or infinite flows, that salt is
-conserved, and that the tool never recommends a water amount for a crop the
-water can't sustain.
+Runs the model over every crop, water source (RO / well / TSE / municipal),
+irrigation type, water salinity from 0.5 to 50 dS/m, three RO recoveries and
+three daily irrigation volumes (5, 40, 500 m³/day; palms fixed at 100), 4,320
+runs in all. It checks for crashes, negative or infinite flows, that salt is
+conserved, that bought-in water never shows pumping or brine, and that the tool
+never recommends a water amount for a crop the water can't sustain.
 
 ## Assumptions and limits
 
@@ -137,13 +151,87 @@ water can't sustain.
   range measured on Abu Dhabi farms. That's a consistency check, not a
   validation.
 
+## Changes since Milestone 3 (v0.4)
+
+Two testers with UAE farm and landscape experience tried v0.3 and gave
+feedback (notes in `research/`). Changes since:
+
+- **well water used directly is now the first and default case**, because
+  the testers said most palm farms irrigate straight from the borewell and RO
+  is mainly for vegetables. It shows that all the salt stays on the farm and
+  gives tips for that case (leaching, mulch, testing each well)
+- the feedback form no longer asks for an email or phone number
+
+- water use can be entered as **litres per palm per day** (how farmers think
+  about it; testers reported 100-200 and 150-300 L)
+- new water sources: **TSE** and **municipal supply**. No groundwater is pumped,
+  but the salt in that water is still counted as salt brought onto the farm
+- new question: **where does your RO brine go?** (ground, another borewell,
+  collection by a licensed provider, lined pond). The app explains where the salt ends
+  up in each case. Collection moves the salt off the farm, it doesn't remove it
+- a **brine management guide**: prevention, collection, ponds, second-stage RO,
+  halophyte reuse, salt recovery and ZLD, each with what it does to the salt
+  (reduced at source, transferred, concentrated or turned into a product),
+  limitations, rough relative cost and what to find out first. Educational, not
+  a prescription
+- a plain **"What you can do"** section with practical steps for the farm in
+  front of it (e.g. stop putting brine into borewells, ask ADAFSA or a licensed provider
+  whether collection is available, don't desalinate more than needed, test water salinity, protect young plants)
+- the gap between reported practice and the model's crop need (~300 L/palm/day
+  for an 8×8 m palm) is flagged for calibration rather than adjusted to fit
+
+## What's new compared with existing work
+
+ICBA and EAD have researched brine reuse (fish, Salicornia) and measured how much
+water date palms really use, but that work lives in papers and pilots. Farm advice
+tools usually look at irrigation only. Mizan Liwa puts both in one place for a
+single farm: how much water it takes in, where the salt goes (brine, field,
+aquifer, off the farm), what each change actually does to the salt (reduce,
+move, concentrate), and plain next steps. As far as I could find, there isn't a
+free, farm-level tool that does this for Al Dhafra.
+
+## Feasibility and impact
+
+- **Who runs it:** it's a free web app, hosted on Streamlit Community Cloud. It could
+  be used directly by farm owners, by RO and irrigation suppliers when they visit
+  farms, or by agricultural extension staff as a talking tool.
+- **What it costs:** nothing to use. Hosting is free at this scale; the code is
+  open source (MIT), so an agency or company can run its own copy.
+- **Who benefits:** farm owners (less pumping and energy, less salt damage),
+  neighbouring farms that share the aquifer, and agencies that want farms to
+  handle brine better.
+- **What it needs to be trusted:** calibration with real farm data (see below),
+  and review by an agronomist or hydrogeologist. The results are indicative.
+
+## Calibration: what the field studies say
+
+The model's annual-average palm water need (~300 L/day for an 8×8 m palm, including
+efficiency and leaching) is higher than what our testers reported (100-200 and
+150-300 L/day). Published UAE field work gives a way to calibrate it:
+
+- Al-Muaini et al. 2019, Agricultural Water Management 211: four years of sap-flow
+  measurements on Lulu palms. Mid-summer water use was up to ~190 L/day at 5 dS/m
+  and ~130 L/day at 15 dS/m, with lower yield at the higher salinity. Common
+  practice was about 275 L/day regardless of salinity.
+- Al-Muaini et al. 2019, Agricultural Water Management 222: three cultivars at
+  5 and 15 dS/m; recommends scheduling irrigation at 1.5 × ETc (safety margin plus
+  leaching).
+- Water use and irrigation requirements for date palms on commercial farms in the
+  hyper-arid UAE, 2019, Agricultural Water Management 223: 10 commercial date farms
+  in Abu Dhabi; palm water use predicted as 0.95 × light interception × ETo, with
+  light interception linked to ground cover from satellite images.
+
+Next step: replace the model's simple canopy factor with light interception /
+ground cover, use seasonal ETo, and let palm water use drop with salinity as the
+measurements show.
+
 ## Next
 
-- ~~No-RO mode for farms irrigating straight from the well~~ done
-- ~~Simple web app~~ done (`app.py`)
-- Aquifer spread model (how far salt travels toward neighbouring wells)
-- Seasonal ET0 from weather data
-- Test with real farms and RO suppliers, replace defaults with their numbers
+- calibrate palm water need with real farm data (season, palm size)
+- aquifer spread model, especially for brine pumped into borewells
+- seasonal ET0 from weather data, and seasonal TSE availability
+- reuse options for brine (salt-tolerant plants) and nutrients in TSE
+- possible field trial, subject to approval
 
 ## Sources
 

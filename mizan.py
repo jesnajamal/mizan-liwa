@@ -1,5 +1,5 @@
 r"""
-Mizan Liwa - farm water and salt balance for groundwater farms (v0.3)
+Mizan Liwa - farm water and salt balance for groundwater farms (v0.4)
 Research prototype: estimates for comparing options, not field-validated advice.
 
 Small farms in Abu Dhabi pump saline groundwater, desalinate it with a small
@@ -114,10 +114,28 @@ def balance(applied, f, well_ec, recovery, crop, irrigation, a=ASSUMPTIONS):
 
     return {
         "applied": applied, "f": f, "ecw": ecw, "pumped": pumped,
+        "water_in": pumped,                      # water the farm takes in (here: from the aquifer)
         "brine": brine, "c_brine": c_brine,
         "salt_brine": salt_brine, "salt_field": salt_field,
         "salt_total": salt_pumped,
         "lr": leaching_req(ecw, crop, irrigation),
+    }
+
+
+def external_balance(applied, ec, crop, irrigation, a=ASSUMPTIONS):
+    """
+    Water bought in from outside the farm (TSE, municipal/desalinated supply).
+    No groundwater is pumped and no brine is made on the farm, but the salt
+    in that water still lands in the root zone, so it is counted as salt
+    brought onto the farm.
+    """
+    salt = applied * ec * a["tds_per_ec"] / 1000     # kg/day
+    return {
+        "applied": applied, "f": 1.0, "ecw": ec, "pumped": 0.0,
+        "water_in": applied,
+        "brine": 0.0, "c_brine": 0.0,
+        "salt_brine": 0.0, "salt_field": salt, "salt_total": salt,
+        "lr": leaching_req(ec, crop, irrigation),
     }
 
 
@@ -147,26 +165,33 @@ def scenarios(well_ec, current, crop="date_palm", trees=100, area=64, cover=0.6,
               irrigation="drip", source="ro", recovery=0.5):
     """
     Build the option table for one farm.
-    source = "ro"   : farm desalinates all irrigation water now
-             "well" : farm irrigates straight from the well (no RO)
+    source = "ro"        : farm desalinates all irrigation water now
+             "well"      : farm irrigates straight from the well (no RO)
+             "tse"       : treated sewage effluent supplied to the farm
+             "municipal" : municipal / desalinated supply
+    For "tse" and "municipal", well_ec is the EC of that supply water.
     Returns (need_info, rows). Each row: name, balance dict, pond flag, note.
     """
     kw = dict(well_ec=well_ec, recovery=recovery, crop=crop, irrigation=irrigation)
     need = crop_need_m3_day(trees, area, cover, irrigation)
     rows = []
 
-    if source == "well":
-        A = balance(current, 1.0, **kw)
+    if source in ("well", "tse", "municipal"):
+        if source == "well":
+            build = lambda q: balance(q, 1.0, **kw)
+        else:
+            build = lambda q: external_balance(q, well_ec, crop, irrigation)
+        A = build(current)
         lr = leaching_req(well_ec, crop, irrigation)
         yl = yield_loss(well_ec, crop)
         rows.append(("A  current practice", A, False, ""))
         # don't recommend a water amount for a crop this water can't sustain
         feasible = lr < 0.9 and yl < 50
         if feasible:
-            B = balance(need / (1 - lr), 1.0, **kw)
-            rows.append(("B  irrigate to crop need", B, False, ""))
+            B = build(need / (1 - lr))
+            rows.append(("B  estimated crop need", B, False, ""))
         else:
-            rows.append(("B  irrigate to crop need", None, False,
+            rows.append(("B  estimated crop need", None, False,
                          "not meaningful: water too salty for this crop without desalination"))
         info = {"need": need / (1 - lr) if feasible else None, "lr": lr, "yield_loss": yl}
         return info, rows
@@ -176,7 +201,7 @@ def scenarios(well_ec, current, crop="date_palm", trees=100, area=64, cover=0.6,
     B = balance(need / (1 - lr0), 0.0, **kw)
     C = best_blend(need, **kw)
     rows += [("A  current practice", A, False, ""),
-             ("B  irrigate to crop need", B, False, ""),
+             ("B  estimated crop need", B, False, ""),
              (f"C  B + blend {C['f']:.0%} raw water", C, False, ""),
              ("D  C + lined brine pond", C, True, "")]
     info = {"need": B["applied"], "lr": lr0, "yield_loss": yield_loss(C["ecw"], crop),
@@ -210,8 +235,10 @@ def main():
     ap.add_argument("--area", type=float, default=64, help="area per tree, m2 (8x8 = 64)")
     ap.add_argument("--cover", type=float, default=0.6, help="canopy cover fraction")
     ap.add_argument("--irrigation", default="drip", choices=["drip", "surface"])
-    ap.add_argument("--source", default="ro", choices=["ro", "well"],
-                    help="ro = desalinate all irrigation water now, well = irrigate straight from the well")
+    ap.add_argument("--source", default="ro", choices=["ro", "well", "tse", "municipal"],
+                    help="ro = desalinate well water, well = straight from the well, "
+                         "tse = treated sewage effluent, municipal = municipal supply "
+                         "(for tse/municipal, --well-ec is that water's EC)")
     args = ap.parse_args()
     check_inputs(args)
 
@@ -219,14 +246,15 @@ def main():
                            args.area, args.cover, args.irrigation, args.source,
                            args.recovery)
 
-    src = "all water desalinated (RO)" if args.source == "ro" else "straight from the well, no RO"
-    print(f"\nWell EC {args.well_ec} dS/m | {src} | {args.trees} x {args.crop} | {args.irrigation}")
+    src = {"ro": "all water desalinated (RO)", "well": "straight from the well, no RO",
+           "tse": "TSE (treated water)", "municipal": "municipal supply"}[args.source]
+    print(f"\nWater EC {args.well_ec} dS/m | {src} | {args.trees} x {args.crop} | {args.irrigation}")
     if info["need"] is None:
         print("Crop need: not meaningful - this water is too salty for this crop without desalination")
     else:
         print(f"Calculated crop need (incl. leaching): {info['need']:.1f} m3/day "
               f"vs current {args.current:.1f} m3/day")
-    if info["yield_loss"] > 0:
+    if info["yield_loss"] >= 0.5:
         print(f"Note: at this water salinity expect roughly {info['yield_loss']:.0f}% yield loss (FAO-29, rough)")
     print()
 
@@ -238,16 +266,19 @@ def main():
         if r is None:
             print(f"{name:28s}  -- {note}")
             continue
-        spot = 0 if pond else r["salt_brine"] * yr / 1000
-        chg = (r["pumped"] - A["pumped"]) / A["pumped"]
+        spot = r["salt_brine"] * yr / 1000      # for D this salt is held in the pond, not gone
+        chg = (r["water_in"] - A["water_in"]) / A["water_in"]
         print(f"{name:28s}{r['pumped']*yr:>10,.0f}{r['ecw']:>6.1f}{spot:>12,.0f}"
               f"{r['salt_field']*yr/1000:>8,.0f}{r['salt_total']*yr/1000:>12,.0f}{chg:>7.0%}")
 
+    print("Options B-D are calculated scenarios, not irrigation schedules. With salty water, "
+          "more irrigation also means more salt delivered to the field.")
     if "pond_m2" in info:
         p = info["pond_m2"]
         print(f"\nPond for option D: ~{p:,.0f} m2, liner ~AED {p*ASSUMPTIONS['liner_aed_m2']:,.0f} "
-              f"(placeholder price). Salt stays in the pond and still needs managing later.")
-    print("brine-spot = salt released where brine is dumped; field = salt carried by irrigation "
+              f"(placeholder price). In D the brine salt is not gone: it is stored in the pond and needs managing later.")
+    print("brine-spot = salt in the RO brine (on the ground, collected, or stored in a pond in D); "
+          "field = salt carried by irrigation "
           "water into the root zone;\ntotal = all salt pumped from the aquifer and moved around by the farm.")
 
 if __name__ == "__main__":
