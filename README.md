@@ -9,7 +9,7 @@ Every drop accounted for. Every kilogram of salt traced.
 Tatweer Hackathon Edition 2 · Track 1: Environment
 
 **Try it:** https://mizan-liwa.streamlit.app/ (works on a phone, no sign-up)
-
+**Demo video:** [Watch Mizan Liwa in action](https://youtu.be/dF5GiYrXGDI)
 **For the judges:** [JUDGES.md](JUDGES.md) has a two-minute walkthrough, how it works,
 how to run it, what is new, and what is real versus illustrative.
 
