@@ -65,7 +65,6 @@ if source == "ro":
                          help="If you don't know, leave it at 50%. Small farm units are often 40-60%.")
     BRINE = {
         "ground": "Released on the ground / in a pit · على الأرض",
-        "borewell": "Pumped into another borewell · في بئر آخر",
         "collected": "Collected by a licensed tanker service · يتم جمعه",
         "pond": "Lined evaporation pond · حوض مبطن",
     }
@@ -126,17 +125,13 @@ if source == "ro":
     where = {
         "ground": "That salt builds up in the soil where it's released, and some of it can "
                   "wash down to the groundwater over time.",
-        "borewell": "That puts concentrated salt **straight into the aquifer** your farm and your "
-                    "neighbours pump from. It's the most direct route for groundwater contamination.",
         "collected": "That salt **leaves your farm**. It isn't destroyed, just transferred to wherever "
                      "the collected brine is treated or disposed of, but it no longer goes into your "
                      "soil or aquifer.",
         "pond": "That salt **stays on your farm, in the pond**. It's kept out of the soil and groundwater "
                 "as long as the liner holds, but it has to be managed later.",
     }[brine_dest]
-    if brine_dest == "borewell":
-        st.error(where)
-    elif brine_dest == "ground":
+    if brine_dest == "ground":
         st.warning(where)
     else:
         st.info(where)
@@ -150,6 +145,10 @@ if info["need"] is None:
     st.error("With this water and irrigation type, this crop can't be kept healthy "
              "without desalination (too much yield loss, or the water needed to wash salt "
              "down is too high). Desalination or a more salt-tolerant crop would be needed.")
+    st.caption("This warning uses FAO's general yield model, which hasn't been calibrated for "
+               "UAE date palms. A UAE farming expert we consulted reports palms on very saline "
+               "well water still producing, though yields have dropped from 30-40 kg to 15-25 kg "
+               "per palm. Local calibration is needed.")
 else:
     diff = (current - info["need"]) / current
     if diff > 0.05:
@@ -183,10 +182,6 @@ else:
                 "salt-tolerant crop would be needed. Ask an agronomist before planting.")
 if source == "ro":
     tips.append({
-        "borewell": "**Stop putting brine into a borewell.** It sends concentrated salt straight into "
-                    "the groundwater you and your neighbours depend on. Ask ADAFSA or a licensed "
-                    "waste provider whether brine collection is available for your farm, or look at "
-                    "a lined pond (see the brine guide below).",
         "ground": "**Don't keep releasing brine on the same patch of ground.** Salt builds up and can "
                   "reach the groundwater. Ask ADAFSA or a licensed provider about collection, or see "
                   "the brine guide below.",
@@ -198,6 +193,8 @@ if source == "ro":
                 "extra brine.")
     tips.append("Using brine on salt-tolerant plants is possible on some farms, but **only with "
                 "expert advice** (e.g. ICBA), because the salt still goes into the soil.")
+tips.append("**An automatic irrigation timer** helps you give the same amount every day "
+            "and avoid over-watering, which saves water.")
 if source == "well":
     tips.append("**Keep the salt moving below the roots.** With salty water, part of each "
                 "irrigation has to wash salt down. White crusts on the soil or burnt leaf tips "
@@ -220,7 +217,7 @@ st.caption("General guidance based on FAO methods and advice from UAE farming ex
            "extension services.")
 
 # table
-DEST_SHORT = {"ground": "ground (current)", "borewell": "borewell (current)",
+DEST_SHORT = {"ground": "ground (current)",
               "collected": "collected, off farm (current)", "pond": "lined pond (current)", None: "-"}
 table = []
 for name, r, pond, note in rows:

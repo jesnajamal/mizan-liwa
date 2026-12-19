@@ -10,6 +10,9 @@ Tatweer Hackathon Edition 2 · Track 1: Environment
 
 **Try it:** https://mizan-liwa.streamlit.app/ (works on a phone, no sign-up)
 
+**For the judges:** [JUDGES.md](JUDGES.md) has a two-minute walkthrough, how it works,
+how to run it, what is new, and what is real versus illustrative.
+
 Farm-level water and salt balance for groundwater-dependent agriculture in
 Al Dhafra. It works for farms that irrigate straight from the well (most palm
 farms), farms that desalinate well water with RO, and farms on treated water
@@ -157,16 +160,18 @@ Two testers with UAE farm and landscape experience tried v0.3 and gave
 feedback (notes in `research/`). Changes since:
 
 - **well water used directly is now the first and default case**, because
-  the testers said most palm farms irrigate straight from the borewell and RO
-  is mainly for vegetables. It shows that all the salt stays on the farm and
+  the experts said most palm farms irrigate straight from the borewell and RO
+  is mainly for vegetables and hydroponics. It shows that all the salt stays on the farm and
   gives tips for that case (leaching, mulch, testing each well)
 - the feedback form no longer asks for an email or phone number
+- after a third tester (an agriculture engineer in Al Dhafra, 19 Dec): an irrigation-timer tip, and a
+  note that the FAO-based yield estimate needs local calibration
 
 - water use can be entered as **litres per palm per day** (how farmers think
   about it; testers reported 100-200 and 150-300 L)
 - new water sources: **TSE** and **municipal supply**. No groundwater is pumped,
   but the salt in that water is still counted as salt brought onto the farm
-- new question: **where does your RO brine go?** (ground, another borewell,
+- new question: **where does your RO brine go?** (ground,
   collection by a licensed provider, lined pond). The app explains where the salt ends
   up in each case. Collection moves the salt off the farm, it doesn't remove it
 - a **brine management guide**: prevention, collection, ponds, second-stage RO,
@@ -175,7 +180,7 @@ feedback (notes in `research/`). Changes since:
   limitations, rough relative cost and what to find out first. Educational, not
   a prescription
 - a plain **"What you can do"** section with practical steps for the farm in
-  front of it (e.g. stop putting brine into borewells, ask ADAFSA or a licensed provider
+  front of it (e.g. don't keep releasing brine on the same ground, ask ADAFSA or a licensed provider
   whether collection is available, don't desalinate more than needed, test water salinity, protect young plants)
 - the gap between reported practice and the model's crop need (~300 L/palm/day
   for an 8×8 m palm) is flagged for calibration rather than adjusted to fit
@@ -221,6 +226,16 @@ efficiency and leaching) is higher than what our testers reported (100-200 and
   in Abu Dhabi; palm water use predicted as 0.95 × light interception × ETo, with
   light interception linked to ground cover from satellite images.
 
+A third tester, an agriculture engineer who works with farms in Al Dhafra
+(notes in `research/expert_consultation_03.md`), gave 300-400 L/palm/day in
+summer and about 150 L in winter, which brackets the model's annual average.
+He then used the app with real numbers from a farm: well water at 18.66 dS/m
+(about 12,500 ppm), 100 palms at 9 m spacing, 25 m³/day (250 L per palm). He
+said long use of water like this has cut yields from 30-40 kg to 15-25 kg per
+palm. For his farm the FAO yield model gives 86% loss, much more than he sees. The consultations show the
+FAO-based yield estimates need local calibration; the app notes this next to
+the warning.
+
 Next step: replace the model's simple canopy factor with light interception /
 ground cover, use seasonal ETo, and let palm water use drop with salinity as the
 measurements show.
@@ -228,9 +243,10 @@ measurements show.
 ## Next
 
 - calibrate palm water need with real farm data (season, palm size)
-- aquifer spread model, especially for brine pumped into borewells
+- aquifer spread model, for brine released on the ground
 - seasonal ET0 from weather data, and seasonal TSE availability
-- reuse options for brine (salt-tolerant plants) and nutrients in TSE
+- reuse options for brine (salt-tolerant plants, saline fish farming) and nutrients in TSE
+- salt-tolerant crops for very saline wells, such as millets
 - possible field trial, subject to approval
 
 ## Sources

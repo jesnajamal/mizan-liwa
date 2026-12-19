@@ -27,7 +27,7 @@ Key points:
 - palm farms mostly irrigate straight from borewells, no RO; RO is mostly for vegetables
 - about 100-200 L per palm per day
 - salinity varies a lot by area, up to ~10,000 ppm TDS
-- Tadweer collects brine from some farms (his observation); some farms dump RO brine into a second borewell
+- Tadweer collects brine from some farms (his observation); some farms release it onto open ground
 - many farmers don't have technical background, so it has to be simple
 
 **Tester 2: Landscape architect, Abu Dhabi.** Previously worked with a water
@@ -46,9 +46,8 @@ Key points:
 - The gap between reported irrigation practice (100-200 L per palm per day) and the
   model's crop water requirement (~300 L per palm per day for an 8×8 m palm) shows
   the model needs field validation and calibration
-- Direct disposal of brine into borewells is a more direct groundwater contamination
-  pathway than the "brine on the ground" case the model assumes, which makes the
-  aquifer-spread model the most important next step
+- Brine released on open ground can slowly reach the shared aquifer, which makes the
+  aquifer-spread model an important next step
 
 ## Next
 

@@ -2,9 +2,11 @@ r"""
 Mizan Liwa - farm water and salt balance for groundwater farms (v0.4)
 Research prototype: estimates for comparing options, not field-validated advice.
 
-Small farms in Abu Dhabi pump saline groundwater, desalinate it with a small
-reverse osmosis (RO) unit and usually release the reject brine onto the
-ground. This model follows the water and the salt for one farm:
+Farms in Al Dhafra pump saline groundwater. Most palm farms use it directly;
+others desalinate it with a small reverse osmosis (RO) unit, and some release
+the reject brine onto the ground. This model follows the water and the salt
+for one farm (the RO case is drawn below; direct well water, TSE and
+municipal supply skip the RO step):
 
     well --> RO --> product water --> field (crop + leaching)
          \      \-> brine ----------> disposal point (concentrated)
