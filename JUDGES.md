@@ -6,7 +6,7 @@ Built by Jesna Jamal.
 Everything you need to check the project, in one place.
 
 - **Live app:** https://mizan-liwa.streamlit.app/ (opens in any browser, works on a phone)
-- **Demo video:** link in the README, under "Try it" (added once uploaded)
+- **Demo video:** [Mizan Liwa – Tatweer Hackathon 2026](https://youtu.be/dF5GiYrXGDI)
 - **Code:** `mizan.py` (the model), `app.py` (the web app), `tests/test_sweep.py` (tests)
 - **User evidence:** `research/` and `testing/`
 
